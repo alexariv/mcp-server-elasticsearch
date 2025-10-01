@@ -372,7 +372,8 @@ pub struct Mapping {
 #[derive(Serialize, Deserialize)]
 pub struct MappingProperty {
     #[serde(rename = "type")]
-    pub type_: String,
+   //original pub type_: String,
+    pub type_: Option<String>, //new change 
     #[serde(flatten)]
     pub settings: HashMap<String, serde_json::Value>,
 }

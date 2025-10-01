@@ -68,9 +68,19 @@ struct SearchParams {
     fields: Option<Vec<String>>,
 
     /// Complete Elasticsearch query DSL object that can include query, size, from, sort, etc.
+    #[schemars(schema_with = "search_query_schema")] // added attribute
     query_body: Map<String, Value>, // note: just Value doesn't work, as Claude would send a string
 }
-
+// start of added section
+// This helper forces JSON Schema to mark it as an "object"
+fn search_query_schema(_g: &mut schemars::r#gen::SchemaGenerator) -> schemars::schema::Schema {
+    use schemars::schema::*;
+    Schema::Object(SchemaObject {
+        instance_type: Some(InstanceType::Object.into()),
+        ..Default::default()
+    })
+}
+// end of added section
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 struct EsqlQueryParams {
     /// Complete Elasticsearch ES|QL query

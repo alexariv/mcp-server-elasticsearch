@@ -68,7 +68,7 @@ struct SearchParams {
     fields: Option<Vec<String>>,
 
     /// Complete Elasticsearch query DSL object that can include query, size, from, sort, etc.
-    /// For multiple conditions, use a bool query with must/filter/should arrays. *added to help LLM*
+    /// For multiple conditions, use a bool query with must/filter/should arrays.
     #[schemars(schema_with = "search_query_schema")] // added attribute
     query_body: Map<String, Value>, // note: just Value doesn't work, as Claude would send a string
 }

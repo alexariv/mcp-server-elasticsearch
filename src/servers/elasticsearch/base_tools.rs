@@ -73,7 +73,7 @@ struct SearchParams {
     query_body: Map<String, Value>, // note: just Value doesn't work, as Claude would send a string
 }
 // start of added section
-// This helper forces JSON Schema to mark it as an "object"
+// 1. This helper forces JSON Schema to mark it as an "object"
 fn search_query_schema(_g: &mut schemars::r#gen::SchemaGenerator) -> schemars::schema::Schema {
     use schemars::schema::*;
     Schema::Object(SchemaObject {
@@ -85,7 +85,35 @@ fn search_query_schema(_g: &mut schemars::r#gen::SchemaGenerator) -> schemars::s
         ..Default::default()
     })
 }
+// end of force mark as "object"
+// 2. This valids that the LLM sent the query in the correct format 
+fn validator(query_body: &Map<String, Value>) -> Result<(), String> {
+    // Must have a "query" key at root
+    if !query_body.contains_key("query") {
+        return Err("Query body must contain a 'query' field".to_string());
+    }
+    
+    let query = &query_body["query"];
+    
+    // The query must be an object
+    if !query.is_object() {
+        return Err("'query' must be an object".to_string());
+    }
+    
+    let query_obj = query.as_object().unwrap();
+    
+    // Can only have ONE top-level query type
+    if query_obj.len() != 1 {
+        return Err(format!(
+            "Query must have exactly one query type at top level, found: {}. Wrap multiple conditions in a 'bool' query.",
+            query_obj.keys().cloned().collect::<Vec<_>>().join(", ")
+        ));
+    }
+    
+    Ok(())
+}
 // end of added section
+
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 struct EsqlQueryParams {
     /// Complete Elasticsearch ES|QL query
@@ -174,13 +202,21 @@ impl EsBaseTools {
         Parameters(SearchParams {
             index,
             fields,
-            query_body,
+            query_body, 
         }): Parameters<SearchParams>,
     ) -> Result<CallToolResult, rmcp::Error> {
         let es_client = self.es_client.get(req_ctx);
 
         let mut query_body = query_body;
 
+        //added
+        // Validate query structure
+        if let Err(e) = validator(&query_body) {
+            return Ok(CallToolResult::error(vec![
+                Content::text(format!("Invalid query structure: {}", e)),
+            ]));
+        }
+        // end of added 
         if let Some(fields) = fields {
             // Augment _source if it exists
             if let Some(Value::Array(values)) = query_body.get_mut("_source") {

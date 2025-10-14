@@ -68,6 +68,7 @@ struct SearchParams {
     fields: Option<Vec<String>>,
 
     /// Complete Elasticsearch query DSL object that can include query, size, from, sort, etc.
+    /// For multiple conditions, use a bool query with must/filter/should arrays. *added to help LLM*
     #[schemars(schema_with = "search_query_schema")] // added attribute
     query_body: Map<String, Value>, // note: just Value doesn't work, as Claude would send a string
 }
@@ -77,6 +78,10 @@ fn search_query_schema(_g: &mut schemars::r#gen::SchemaGenerator) -> schemars::s
     use schemars::schema::*;
     Schema::Object(SchemaObject {
         instance_type: Some(InstanceType::Object.into()),
+         object: Some(Box::new(ObjectValidation {
+            additional_properties: Some(Box::new(Schema::Bool(true))),
+            ..Default::default()
+        })),
         ..Default::default()
     })
 }
@@ -158,7 +163,9 @@ impl EsBaseTools {
     /// The additional 'fields' parameter helps some LLMs that don't know about the `_source`
     /// request property to narrow down the data returned and reduce their context size
     #[tool(
-        description = "Perform an Elasticsearch search with the provided query DSL.",
+        description = "Perform an Elasticsearch search with the provided query DSL. 
+        Use 'bool' query with 'must', 'filter', or 'should' arrays for multiple conditions.
+        Use 'match' for text fields, 'term' for exact values, and 'range' for dates/numbers.", //2 sentences added to help LLM
         annotations(title = "Elasticsearch search DSL query", read_only_hint = true)
     )]
     async fn search(

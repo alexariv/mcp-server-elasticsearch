@@ -69,6 +69,12 @@ struct SearchParams {
 
     /// Complete Elasticsearch query DSL object that can include query, size, from, sort, etc.
     /// For multiple conditions, use a bool query with must/filter/should arrays.
+    /// - For AND conditions: use {"bool": {"must": [...]}} (for scoring)  
+    ///   or {"bool": {"filter": [...]}} (excludes scoring and is cached)
+    /// - For OR conditions: use {"bool": {"should": [...], "minimum_should_match": 1}}
+    /// - For NOT conditions: use {"bool": {"must_not": [...]}}
+    /// - Use 'match' for text search, 'term' for exact matches (add .keyword for text fields)
+    /// - Nest bool queries for complex logic like: A AND (B OR C)
     #[schemars(schema_with = "search_query_schema")] // added attribute
     query_body: Map<String, Value>, // note: just Value doesn't work, as Claude would send a string
 }
@@ -164,8 +170,10 @@ impl EsBaseTools {
     /// request property to narrow down the data returned and reduce their context size
     #[tool(
         description = "Perform an Elasticsearch search with the provided query DSL. 
-        Use 'bool' query with 'must', 'filter', or 'should' arrays for multiple conditions.
-        Use 'match' for text fields, 'term' for exact values, and 'range' for dates/numbers.", //2 sentences added to help LLM
+        Use 'match' for text fields, 'term' for exact values, and 'range' for dates/numbers. 
+        Use bool queries: 'must' for AND, 'should' for OR (with minimum_should_match: 1), 'must_not' for NOT. 
+        Use 'match' for text search, 'term' with .keyword suffix for exact string matches. 
+        Nest bool queries for complex conditions like: A AND (B OR C).", //4 sentences added to help LLM
         annotations(title = "Elasticsearch search DSL query", read_only_hint = true)
     )]
     async fn search(

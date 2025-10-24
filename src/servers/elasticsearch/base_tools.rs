@@ -75,6 +75,10 @@ struct SearchParams {
     /// - For NOT conditions: use {"bool": {"must_not": [...]}}
     /// - Use 'match' for text search, 'term' for exact matches (add .keyword for text fields)
     /// - Nest bool queries for complex logic like: A AND (B OR C)
+    /// - Never place "nested" at the top level of the body. DO NOT use "nested" queries
+    /// - Try to use description and not description.raw
+    /// - NO START_OBJECT in [nested]
+    /// - Use term for keyword fields, match for text fields
     #[schemars(schema_with = "search_query_schema")] // added attribute
     query_body: Map<String, Value>, // note: just Value doesn't work, as Claude would send a string
 }
